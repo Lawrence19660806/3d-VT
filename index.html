@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Live Vocal Tract — F1/F2 vs. Native Speakers</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <h1>Live Vocal Tract</h1>
+    <p class="sub">Watch your tongue, lips, and velum move as you speak.</p>
+    <p class="credit">Native-speaker vowel targets · Hillenbrand et al., 1995</p>
+  </div>
+
+  <div class="card controls-card" id="controlsCard">
+    <div class="controls">
+      <button id="btnStart" class="primary"><span class="label-full">▶ Start microphone</span><span class="label-short">▶ Start mic</span></button>
+      <button id="btnCapture" title="Capture a take (up to 10 s) for synchronized audio + 3D replay">● Capture</button>
+      <button id="btnPlay" disabled title="Open synchronized replay of the last 10 seconds">▶ Replay (10 s)</button>
+      <button id="btnCam" title="Front camera: measures your jaw and lips for the diagram">◉ Camera</button>
+      <button id="btnCal" title="5-second personal voice &amp; camera calibration">✦ Calibrate</button>
+      <button type="button" class="phone-only btn-more" id="btnMore" aria-expanded="false" aria-controls="controlsExtra">More ▾</button>
+      <div class="controls-extra" id="controlsExtra">
+        <div class="seg" role="group" aria-label="Reference speaker gender">
+          <button id="btnMale" class="active">Men</button>
+          <button id="btnFemale">Women</button>
+        </div>
+        <div class="seg" role="group" aria-label="Chart scale">
+          <button id="btnTongue" class="active" title="Moving midsagittal view of the vocal tract">Vocal tract</button>
+          <button id="btn3d" title="Interactive 3D cutaway (drag to rotate, pinch to zoom)">3D View</button>
+          <button id="btnBark" title="Classic F1 × F2 on a Bark scale">F1×F2 Bark</button>
+          <button id="btnLinear" title="Raw F1 × F2 in Hz">F1×F2 Hz</button>
+        </div>
+        <button id="btnClear">Clear trail</button>
+        <span class="label" style="margin-left:6px">Dot every</span>
+        <input type="range" id="interval" min="100" max="3000" step="100" value="100" style="width:120px" />
+        <span id="intervalVal" class="hint">0.1 s</span>
+      </div>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="cal-panel" id="calPanel" style="display:none">
+      <div class="cal-head">
+        <strong id="calTitle">Personal calibration (5 s)</strong>
+        <span class="cal-badge" id="calStepCount">1 / 5</span>
+      </div>
+      <div class="cal-prompt" id="calPrompt">Stay silent with a relaxed, closed mouth looking at the camera.</div>
+      <div class="meter cal-meter"><div id="calBar"></div></div>
+      <div class="cal-actions">
+        <span class="hint" id="calHint">Speak clearly — captures voice &amp; camera anchors automatically.</span>
+        <span class="cal-btns">
+          <button type="button" id="btnCalSkip">Skip step</button>
+          <button type="button" id="btnCalReset" style="display:none">Reset</button>
+          <button type="button" id="btnCalClose">Cancel</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card chart-card" id="chartCard">
+    <div class="figbar">
+      <button type="button" id="btnWords" class="btn-words" title="Practice 1–2 word English minimal pairs">Words</button>
+      <span class="label" id="targetLbl">Target vowel</span>
+      <div class="chips" id="targetChips" role="group" aria-label="Target vowel"></div>
+      <div class="chips pair-chips" id="pairChips" role="group" aria-label="Minimal-pair word practice" style="display:none"></div>
+      <span class="spacer"></span>
+      <div class="seg fig-mode" role="group" aria-label="2D or 3D view">
+        <button id="btnMode2d" class="active" title="2D midsagittal cutaway">2D</button>
+        <button id="btnMode3d" title="Interactive 3D vocal tract">3D</button>
+      </div>
+      <button id="btnLabels" class="active" title="Show or hide the structure labels">Labels</button>
+      <button id="btnExpand" title="Expand vocal tract view to fullscreen">⛶</button>
+    </div>
+    <div class="pair-tip" id="pairTip" style="display:none"></div>
+    <div class="canvas-wrap">
+      <canvas id="chart" width="800" height="660"></canvas>
+    </div>
+    <div class="replay-bar" id="replayBar" style="display:none">
+      <div class="replay-top">
+        <button type="button" id="btnReplayPlay" class="primary replay-play">▶ Play</button>
+        <div class="seg replay-speed" role="group" aria-label="Replay speed">
+          <button type="button" data-speed="0.25">0.25×</button>
+          <button type="button" data-speed="0.5">0.5×</button>
+          <button type="button" data-speed="1" class="active">1×</button>
+        </div>
+        <span class="replay-time" id="replayTime">0.00 / 0.00 s</span>
+        <span class="replay-tag" id="replayTag">paused</span>
+        <button type="button" id="btnReplayLive" class="replay-live">● Back to live</button>
+      </div>
+      <div class="replay-track">
+        <canvas id="replayTimeline" width="600" height="22"></canvas>
+        <input type="range" id="replayScrub" min="0" max="1000" value="0" aria-label="Scrub speech timeline" />
+      </div>
+      <div class="replay-legend">
+        <span><i style="background:#fb7185"></i>Vowel</span>
+        <span><i style="background:#0e8fa0"></i>Fricative</span>
+        <span><i style="background:#d97706"></i>Nasal</span>
+        <span><i style="background:#8b5cf6"></i>Lip / Stop</span>
+      </div>
+    </div>
+    <video id="camVideo" playsinline muted></video>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--ref-m)"></span>Native speakers (reference) — dashed outline = target tongue</span>
+      <span><span class="dot" style="background:var(--user)"></span>Your production</span>
+      <span class="hint" id="scaleHint">Midsagittal view, face to the left. Tongue, jaw and lips follow your vowel; the velum follows nasality; the vocal folds follow voicing.</span>
+      <span class="hint" id="camHint">Camera off — with the camera on, your real jaw and lips drive the figure.</span>
+    </div>
+  </div>
+
+  <div class="card metrics-card" id="metricsCard">
+    <div class="readout">
+      <div class="metric big"><div>F1</div><div class="val" id="f1">—</div><div>Hz</div></div>
+      <div class="metric big"><div>F2</div><div class="val" id="f2">—</div><div>Hz</div></div>
+      <div class="metric"><div>F0 (pitch)</div><div class="val" id="f0">—</div><div id="voiceState">silent</div></div>
+      <div class="metric"><div>Jaw</div><div class="val" id="jawVal">—</div>
+        <div class="meter"><div id="jawBar"></div></div>
+        <div id="jawState">at rest</div>
+      </div>
+      <div class="metric"><div>Lips</div><div class="val" id="lipVal">closed</div><div id="lipState">at rest</div></div>
+      <div class="metric"><div>Tongue tip</div><div class="val" id="tipVal">—</div><div id="tipState">camera off · acoustic only</div></div>
+      <div class="metric"><div>Nasality (velum)</div><div class="val" id="nasalVal">—</div>
+        <div class="meter"><div id="nasalBar"></div></div>
+        <div id="portState">port closed · oral</div>
+      </div>
+      <div class="metric"><div>Nearest reference</div><div class="val" id="nearest">—</div><div id="nearestWord">&nbsp;</div></div>
+      <div class="metric"><div>Distance</div><div class="val" id="dist">—</div><div>Hz (approx.)</div></div>
+      <div class="metric"><div>Input level</div><div class="val" id="levelPct">0%</div>
+        <div class="meter"><div id="meterBar"></div></div>
+      </div>
+    </div>
+    <div class="status" id="status">Press <b>Start microphone</b> and speak a vowel or short word (e.g. “ee”, “ah”, “oo”).</div>
+    <button type="button" class="metrics-toggle" id="btnMetrics" aria-expanded="true">Hide meters ▴</button>
+  </div>
+
+  <div class="card howto">
+    <b>How to use</b>
+    <ol style="margin:.4em 0 0; padding-left:1.2em">
+      <li>Allow microphone access, then pick <b>Men</b> or <b>Women</b> as your reference (default: Men).</li>
+      <li>Produce one vowel continuously and steadily (e.g. /i/ as in <i>heed</i>, /ɑ/ as in <i>hod</i>, /u/ as in <i>who'd</i>).</li>
+      <li>The figure follows your voice: the <b>tongue, jaw and lips</b> take the posture of the vowel you are producing, and the <b>vocal folds</b> vibrate while you are voiced. Pick a <b>Target vowel</b> to see its tongue as a dashed outline and match it (with the microphone off, picking a target previews that vowel).</li>
+      <li>The <b>Vowel space</b> inset shows your production as a rose dot among the reference vowels; the faint trail shows your recent attempts (a dot every <span id="howtoInterval">0.1</span>&nbsp;s) — a tight cluster means you are consistent.</li>
+      <li>Try <b>“ah” → “mmm”</b>: the soft palate (velum) lowers and the velopharyngeal port opens on the nasal sound, then closes again for the oral vowel. Watch the <b>Nasality (velum)</b> meter.</li>
+      <li>With the <b>camera</b> on, try <b>“thh” (as in <i>thin</i>, <i>this</i>)</b>: the tongue tip becomes visible between the teeth and a rose marker appears on the drawn tongue tip (<b>Tongue tip</b> readout: <i>visible · dental</i>). Honest limitation: a single front camera only sees the tip when it enters the lip aperture — for /l, ɹ, n/ the tip stays behind the teeth and is mostly occluded, so the acoustic tracker remains authoritative and the marker simply fades.</li>
+      <li>Hit <b>▶ Play back</b> to hear the last 3 seconds of your voice and compare it to the target sound.</li>
+    </ol>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
