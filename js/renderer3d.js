@@ -905,6 +905,12 @@ export class Renderer3D {
     this.renderer.localClippingEnabled = false;
     this.renderer.shadowMap.enabled = false;
     this.renderer.domElement.className = "canvas-3d";
+    this.renderer.domElement.style.position = "absolute";
+    this.renderer.domElement.style.inset = "0";
+    this.renderer.domElement.style.width = "100%";
+    this.renderer.domElement.style.height = "100%";
+    this.rootEl.style.position = "relative";
+    this.rootEl.style.overflow = "hidden";
     this.rootEl.appendChild(this.renderer.domElement);
 
     this.pipCanvas = document.createElement("canvas");
@@ -1558,7 +1564,11 @@ export class Renderer3D {
     if (!this.initialized || !this.mounted) return;
     const rect = this.rootEl.getBoundingClientRect();
     const w = Math.max(200, Math.round(rect.width || 800));
-    const h = Math.max(200, Math.round(rect.height || 660));
+    let h = Math.round(rect.height || 0);
+    if (h < 40) {
+      h = Math.max(240, Math.round((w * 660) / 800));
+      this.rootEl.style.height = `${h}px`;
+    }
     const dpr = clamp(window.devicePixelRatio || 1, 1, 2);
     if (w === this._lastW && h === this._lastH && dpr === this._lastDpr) return;
     this._lastW = w;
