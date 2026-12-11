@@ -303,11 +303,11 @@ function createLipTextures() {
   const colC = document.createElement("canvas"); colC.width = w; colC.height = h;
   const cg = colC.getContext("2d");
   const grad = cg.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0.0, "#b84e60");
-  grad.addColorStop(0.24, "#d66879");
-  grad.addColorStop(0.50, "#e6808e");
-  grad.addColorStop(0.76, "#d26374");
-  grad.addColorStop(1.0, "#ad4557");
+  grad.addColorStop(0.0, "#b48177");
+  grad.addColorStop(0.24, "#c9968c");
+  grad.addColorStop(0.50, "#d7a79c");
+  grad.addColorStop(0.76, "#c69288");
+  grad.addColorStop(1.0, "#ac7970");
   cg.fillStyle = grad;
   cg.fillRect(0, 0, w, h);
 
@@ -320,8 +320,8 @@ function createLipTextures() {
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let i = 0; i < 180; i++) {
     const x = rand() * w;
-    const alpha = 0.016 + rand() * 0.025;
-    cg.strokeStyle = `rgba(95,22,38,${alpha})`;
+    const alpha = 0.014 + rand() * 0.022;
+    cg.strokeStyle = `rgba(105,62,56,${alpha})`;
     cg.lineWidth = 0.5 + rand() * 0.8;
     cg.beginPath(); cg.moveTo(x, 0); cg.lineTo(x + (rand() - 0.5) * 3, h); cg.stroke();
     hg.strokeStyle = `rgba(45,45,45,${0.12 + rand() * 0.14})`;
@@ -370,13 +370,13 @@ function createFaceSkinMaterial(alphaScale = 1.0) {
     depthWrite: false,
     side: THREE.FrontSide,
     uniforms: {
-      uSkinLit:    { value: new THREE.Color(0xf7d2bc) },
-      uSkinShade:  { value: new THREE.Color(0x9e6958) },
-      uBlush:      { value: new THREE.Color(0xe58d82) },
+      uSkinLit:    { value: new THREE.Color(0xf6d3bc) },
+      uSkinShade:  { value: new THREE.Color(0xa67460) },
+      uBlush:      { value: new THREE.Color(0xdf9789) },
       uBrow:       { value: new THREE.Color(0x3f281f) },
       uEyeRim:     { value: new THREE.Color(0x5d3930) },
-      uLipCol:     { value: new THREE.Color(0xd46a79) },
-      uFaceAlpha:  { value: 0.72 },
+      uLipCol:     { value: new THREE.Color(0xc89288) },
+      uFaceAlpha:  { value: 0.84 },
       uAlphaScale: { value: alphaScale },
     },
     vertexShader: `
@@ -422,18 +422,18 @@ function createFaceSkinMaterial(alphaScale = 1.0) {
         float spec = pow(max(0.0, dot(N, H)), 28.0) * 0.32;
 
         vec3 baseCol = mix(uSkinShade, uSkinLit, diff);
-        baseCol = mix(baseCol, uBlush, vFeat.z * 0.24);
+        baseCol = mix(baseCol, uBlush, vFeat.z * 0.14);
         baseCol = mix(baseCol, uBrow, vFeat.x * 0.78);
         baseCol = mix(baseCol, uEyeRim, vFeat.y * 0.50);
-        baseCol = mix(baseCol, uLipCol, vLipMask * 0.62);
+        baseCol = mix(baseCol, uLipCol, vLipMask * 0.36);
         vec3 col = baseCol + vec3(1.0, 0.94, 0.90) * spec + vec3(0.62, 0.80, 0.98) * rimL;
 
-        // Extra-clear oral/cheek window so internal articulators shine cleanly from every angle!
-        float windowClear = mix(1.0, 0.26, vFeat.w);
-        float featureBoost = max(vFeat.x * 0.32, vFeat.y * 0.20);
-        float innerFade = 1.0 - smoothstep(0.68, 0.98, vLipMask) * 0.72;
-        float alpha = ((0.22 + 0.48 * fresnel) * windowClear + featureBoost + spec * 0.24) * uFaceAlpha * uAlphaScale * innerFade;
-        alpha = clamp(alpha, 0.0, 0.72);
+        // Clear oral/cheek window so internal articulators remain legible inside a more solid face
+        float windowClear = mix(1.0, 0.38, vFeat.w);
+        float featureBoost = max(vFeat.x * 0.34, vFeat.y * 0.22);
+        float innerFade = 1.0 - smoothstep(0.68, 0.98, vLipMask) * 0.68;
+        float alpha = ((0.42 + 0.44 * fresnel) * windowClear + featureBoost + spec * 0.22) * uFaceAlpha * uAlphaScale * innerFade;
+        alpha = clamp(alpha, 0.0, 0.86);
         if (alpha < 0.008) discard;
         gl_FragColor = vec4(col, alpha);
       }
@@ -844,7 +844,7 @@ export class Renderer3D {
     this.mounted = false;
     this.initialized = false;
     this.anatomyLoaded = false;
-    this.faceOpacity = 0.72;   // 0..1 transparent human face visibility
+    this.faceOpacity = 0.84;   // 0..1 transparent human face visibility
     this.bonesOpacity = 0.48;  // 0..1 transparent jaw / skull / teeth visibility
     this.activePreset = "front34";
     this.tiltEnabled = false;
@@ -1002,7 +1002,7 @@ export class Renderer3D {
     this.faceInput.type = "range";
     this.faceInput.min = "0";
     this.faceInput.max = "100";
-    this.faceInput.value = "72";
+    this.faceInput.value = "84";
     this.faceInput.title = "Adjust transparent human face visibility";
     this.faceInput.addEventListener("input", () => {
       this.setFaceOpacity(parseFloat(this.faceInput.value) / 100);
@@ -1064,7 +1064,7 @@ export class Renderer3D {
 
     // Complete full-3D transparent human face + head-back/neck skin shells
     this.faceMat = createFaceSkinMaterial(1.0);
-    this.headBackMat = createFaceSkinMaterial(0.50);
+    this.headBackMat = createFaceSkinMaterial(0.68);
     this.headBackMesh = new THREE.Mesh(createHeadBackShellGeometry(), this.headBackMat);
     this.headBackMesh.renderOrder = 11;
     this.world.add(this.headBackMesh);
@@ -1141,20 +1141,20 @@ export class Renderer3D {
     this.ghost3d.mesh.renderOrder = 3;
     this.world.add(this.ghost3d.mesh);
 
-    // Full 3D translucent glossy bilateral lips (NEVER sliced open!)
+    // Full 3D translucent natural bilateral lips (NEVER sliced open!)
     const lipMat = new THREE.MeshPhysicalMaterial({
       map: lipTex.map,
       normalMap: lipTex.normalMap,
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      emissive: 0x3e101c,
-      emissiveIntensity: 0.24,
-      roughness: 0.24,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.18,
-      sheen: 0.36,
-      sheenColor: new THREE.Color(0xffcdd2),
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      emissive: 0x261714,
+      emissiveIntensity: 0.12,
+      roughness: 0.42,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.34,
+      sheen: 0.22,
+      sheenColor: new THREE.Color(0xf0d2c8),
       transparent: true,
-      opacity: 0.58,
+      opacity: 0.64,
       depthWrite: false,
       side: THREE.FrontSide,
     });
@@ -1656,7 +1656,7 @@ export class Renderer3D {
     if (this.faceMesh) this.faceMesh.visible = faceVis > 0.02;
     if (this.headBackMesh) this.headBackMesh.visible = faceVis > 0.02;
     if (this.eyeMat) {
-      this.eyeMat.opacity = clamp(faceVis * 0.42, 0, 0.36);
+      this.eyeMat.opacity = clamp(faceVis * 0.56, 0, 0.52);
     }
 
     const F = buildFrame(state.art, state.velum);
